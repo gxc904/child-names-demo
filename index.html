@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* ========== Base Styles ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* ========== Header ========== */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        /* ========== Card ========== */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            margin-bottom: 20px;
+        }
+
+        /* ========== Settings Button ========== */
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f5f5f7;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #666;
+            transition: all 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .settings-toggle:hover {
+            background: #e8e8ed;
+        }
+
+        .settings-toggle svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .settings-panel {
+            display: none;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .settings-panel.show {
+            display: block;
+        }
+
+        .settings-panel label {
+            display: block;
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .settings-panel input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .settings-panel input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .settings-panel .hint {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        /* ========== Form ========== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e8e8ed;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .theme-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .theme-chip {
+            padding: 6px 14px;
+            background: #f0f0f5;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .theme-chip:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .theme-chip.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        /* ========== Button ========== */
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ========== Loading ========== */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f0f0f5;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .loading-status {
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .loading-progress {
+            width: 100%;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            margin-top: 16px;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        .btn-cancel {
+            margin-top: 16px;
+            padding: 10px 24px;
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            color: #666;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        /* ========== Results ========== */
+        .results {
+            display: none;
+            padding-top: 20px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .results h3 {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .results h3::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+        }
+
+        .result-image-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .result-image:hover {
+            transform: scale(1.02);
+        }
+
+        .result-info {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .result-tag {
+            padding: 4px 12px;
+            background: #f0f0f5;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .btn-download {
+            flex: 1;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-download svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .btn-new {
+            flex: 1;
+            padding: 12px 20px;
+            background: #f5f5f7;
+            border: none;
+            border-radius: 10px;
+            color: #666;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-new:hover {
+            background: #e8e8ed;
+        }
+
+        .btn-new svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* ========== History ========== */
+        .history-section {
+            margin-top: 30px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .history-header h3 {
+            font-size: 1rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-header h3::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: #48bb78;
+            border-radius: 50%;
+        }
+
+        .btn-clear {
+            padding: 6px 12px;
+            background: transparent;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            color: #999;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-clear:hover {
+            border-color: #e53e3e;
+            color: #e53e3e;
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .history-item {
+            position: relative;
+            aspect-ratio: 3/4;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .history-item:hover {
+            transform: scale(1.05);
+        }
+
+        .history-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .history-item-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 8px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+            color: white;
+            font-size: 0.7rem;
+        }
+
+        .history-item-delete {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .history-item:hover .history-item-delete {
+            opacity: 1;
+        }
+
+        .history-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        /* Image Modal for Preview */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 8px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* ========== Error ========== */
+        .error {
+            display: none;
+            padding: 16px;
+            background: #fff5f5;
+            border-radius: 12px;
+            color: #e53e3e;
+            font-size: 0.9rem;
+            margin-top: 16px;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        /* ========== Markdown Preview ========== */
+        .markdown-preview {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .markdown-preview.show {
+            display: block;
+        }
+
+        .markdown-preview h1 { font-size: 1.4rem; margin-bottom: 16px; color: #333; }
+        .markdown-preview h2 { font-size: 1.2rem; margin: 16px 0 12px; color: #444; }
+        .markdown-preview h3 { font-size: 1rem; margin: 12px 0 8px; color: #555; }
+        .markdown-preview p { margin-bottom: 10px; }
+        .markdown-preview ul { margin: 8px 0 8px 20px; }
+        .markdown-preview li { margin-bottom: 6px; }
+        .markdown-preview strong { color: #667eea; }
+
+        /* ========== Retry Banner ========== */
+        .retry-banner {
+            display: none;
+            padding: 12px 16px;
+            background: #fff5f5;
+            border-radius: 10px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .retry-banner.show {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .retry-banner svg {
+            width: 18px;
+            height: 18px;
+            color: #e53e3e;
+            flex-shrink: 0;
+        }
+
+        .btn-retry {
+            margin-left: auto;
+            padding: 6px 14px;
+            background: #667eea;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-retry:hover {
+            background: #5a71d4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>儿童识字小报生成器</h1>
+            <p>输入主题，AI自动生成专属识字小报</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="card">
+            <!-- Settings Toggle -->
+            <button class="settings-toggle" onclick="toggleSettings()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                API设置
+            </button>
+
+            <!-- Settings Panel -->
+            <div class="settings-panel" id="settingsPanel">
+                <label>API Key</label>
+                <input type="password" id="apiKey" placeholder="输入您的 API Key" oninput="saveApiKey()">
+                <p class="hint">请从 <a href="https://kie.ai/api-key" target="_blank">kie.ai/api-key</a> 获取 API Key</p>
+            </div>
+
+            <!-- Form -->
+            <div class="form-group">
+                <label>主题</label>
+                <input type="text" id="theme" placeholder="例如：去医院、花园、学校">
+                <div class="theme-suggestions">
+                    <button class="theme-chip" onclick="selectTheme('去医院')">去医院</button>
+                    <button class="theme-chip" onclick="selectTheme('花园')">花园</button>
+                    <button class="theme-chip" onclick="selectTheme('学校')">学校</button>
+                    <button class="theme-chip" onclick="selectTheme('游乐园')">游乐园</button>
+                    <button class="theme-chip" onclick="selectTheme('家庭')">家庭</button>
+                    <button class="theme-chip" onclick="selectTheme('餐厅')">餐厅</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>小孩姓名</label>
+                <input type="text" id="childName" placeholder="例如：小明">
+            </div>
+
+            <button class="btn-primary" id="generateBtn" onclick="generate()">
+                生成识字小报
+            </button>
+
+            <!-- Error Message -->
+            <div class="error" id="error"></div>
+
+            <!-- Retry Banner -->
+            <div class="retry-banner" id="retryBanner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="retryMessage">生成超时</span>
+                <button class="btn-retry" onclick="retryLastGenerate()">重试</button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="card loading" id="loading">
+            <div class="spinner"></div>
+            <p class="loading-text">正在生成识字小报...</p>
+            <p class="loading-status" id="loadingStatus">准备中</p>
+            <div class="loading-progress">
+                <div class="loading-progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+            <button class="btn-cancel" onclick="cancelGenerate()">取消</button>
+        </div>
+
+        <!-- Results -->
+        <div class="card results" id="results">
+            <h3>生成结果</h3>
+            <div class="result-info">
+                <span class="result-tag" id="resultTheme"></span>
+                <span class="result-tag" id="resultName"></span>
+                <span class="result-tag" id="resultTime"></span>
+            </div>
+            <div class="result-image-container">
+                <img class="result-image" id="resultImage" alt="生成的识字小报" onclick="openPreview()">
+            </div>
+            <div class="result-actions">
+                <button class="btn-download" id="downloadBtn" onclick="downloadImage()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    下载图片
+                </button>
+                <button class="btn-new" onclick="resetForm()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    生成新图片
+                </button>
+            </div>
+            <div class="markdown-preview" id="markdownPreview"></div>
+        </div>
+
+        <!-- History Section -->
+        <div class="card history-section">
+            <div class="history-header">
+                <h3>历史记录</h3>
+                <button class="btn-clear" onclick="clearHistory()">清空全部</button>
+            </div>
+            <div class="history-grid" id="historyGrid">
+                <div class="history-empty">暂无生成记录</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Preview Modal -->
+    <div class="modal" id="previewModal">
+        <button class="modal-close" onclick="closePreview()">&times;</button>
+        <img class="modal-content" id="previewImage" alt="预览">
+    </div>
+
+    <script>
+        /* ========== Constants ========== */
+        const API_BASE = 'https://api.kie.ai/api/v1';
+        const POLL_INTERVAL = 3000;
+        const MAX_POLL_TIME = 300000; // 5分钟超时
+        const MAX_RETRIES = 3;
+        const HISTORY_KEY = 'literacy_newspaper_history';
+        const MAX_HISTORY = 30;
+
+        /* ========== State ========== */
+        let currentTaskId = null;
+        let pollStartTime = null;
+        let pollTimer = null;
+        let isCancelled = false;
+        let lastGenerateParams = null;
+
+        /* ========== DOM Elements ========== */
+        const apiKeyInput = document.getElementById('apiKey');
+        const themeInput = document.getElementById('theme');
+        const childNameInput = document.getElementById('childName');
+        const generateBtn = document.getElementById('generateBtn');
+        const loadingEl = document.getElementById('loading');
+        const resultsEl = document.getElementById('results');
+        const errorEl = document.getElementById('error');
+        const resultImage = document.getElementById('resultImage');
+        const markdownPreview = document.getElementById('markdownPreview');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const progressBar = document.getElementById('progressBar');
+        const retryBanner = document.getElementById('retryBanner');
+        const historyGrid = document.getElementById('historyGrid');
+
+        /* ========== Init ========== */
+        function init() {
+            const savedKey = localStorage.getItem('kie_api_key');
+            if (savedKey) apiKeyInput.value = savedKey;
+            loadHistory();
+        }
+
+        /* ========== Settings ========== */
+        function toggleSettings() {
+            settingsPanel.classList.toggle('show');
+        }
+
+        function saveApiKey() {
+            localStorage.setItem('kie_api_key', apiKeyInput.value);
+        }
+
+        function getApiKey() {
+            return localStorage.getItem('kie_api_key') || '';
+        }
+
+        /* ========== Theme Selection ========== */
+        function selectTheme(theme) {
+            themeInput.value = theme;
+            document.querySelectorAll('.theme-chip').forEach(chip => {
+                chip.classList.toggle('selected', chip.textContent === theme);
+            });
+        }
+
+        /* ========== History Management ========== */
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            renderHistory(history);
+        }
+
+        function saveToHistory(item) {
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            history.unshift(item);
+            if (history.length > MAX_HISTORY) {
+                history.pop();
+            }
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            renderHistory(history);
+        }
+
+        function deleteHistoryItem(index) {
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            history.splice(index, 1);
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            renderHistory(history);
+        }
+
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？')) {
+                localStorage.removeItem(HISTORY_KEY);
+                renderHistory([]);
+            }
+        }
+
+        function renderHistory(history) {
+            if (history.length === 0) {
+                historyGrid.innerHTML = '<div class="history-empty">暂无生成记录</div>';
+                return;
+            }
+
+            historyGrid.innerHTML = history.map((item, index) => `
+                <div class="history-item" onclick="openHistoryItem(${index})">
+                    <img src="${item.imageUrl}" alt="${item.theme}">
+                    <div class="history-item-overlay">${item.theme} - ${item.name}</div>
+                    <button class="history-item-delete" onclick="event.stopPropagation(); deleteHistoryItem(${index})">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function openHistoryItem(index) {
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            const item = history[index];
+            if (item) {
+                document.getElementById('previewImage').src = item.imageUrl;
+                document.getElementById('previewModal').classList.add('show');
+            }
+        }
+
+        /* ========== Main Generate ========== */
+        async function generate() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                showError('请先设置 API Key');
+                settingsPanel.classList.add('show');
+                return;
+            }
+
+            const theme = themeInput.value.trim();
+            const childName = childNameInput.value.trim();
+
+            if (!theme) {
+                showError('请输入主题');
+                return;
+            }
+
+            if (!childName) {
+                showError('请输入小孩姓名');
+                return;
+            }
+
+            // Store params for retry
+            lastGenerateParams = { theme, childName, apiKey };
+
+            hideError();
+            retryBanner.classList.remove('show');
+            setLoading(true, theme, childName);
+            loadingStatus.textContent = '正在构建提示词...';
+
+            try {
+                const prompt = buildPrompt(theme, childName);
+                loadingStatus.textContent = '正在创建生成任务...';
+                updateProgress(10);
+
+                const taskId = await createTask(apiKey, prompt);
+                currentTaskId = taskId;
+                pollStartTime = Date.now();
+                isCancelled = false;
+
+                loadingStatus.textContent = '任务已提交，等待生成...';
+                updateProgress(20);
+
+                const result = await pollTaskWithRetry(apiKey, taskId);
+                updateProgress(100);
+
+                showResult(result, prompt, theme, childName);
+            } catch (err) {
+                if (!isCancelled) {
+                    showError(err.message || '生成失败，请重试');
+                    showRetryBanner(err.message);
+                }
+            } finally {
+                setLoading(false);
+                currentTaskId = null;
+                pollStartTime = null;
+            }
+        }
+
+        function retryLastGenerate() {
+            if (lastGenerateParams) {
+                themeInput.value = lastGenerateParams.theme;
+                childNameInput.value = lastGenerateParams.childName;
+                selectTheme(lastGenerateParams.theme);
+                retryBanner.classList.remove('show');
+                generate();
+            }
+        }
+
+        function cancelGenerate() {
+            isCancelled = true;
+            if (pollTimer) {
+                clearTimeout(pollTimer);
+                pollTimer = null;
+            }
+            setLoading(false);
+            retryBanner.classList.remove('show');
+            showError('已取消生成');
+        }
+
+        function showRetryBanner(message) {
+            document.getElementById('retryMessage').textContent = message || '生成超时或失败';
+            retryBanner.classList.add('show');
+        }
+
+        function updateProgress(percent) {
+            progressBar.style.width = percent + '%';
+        }
+
+        /* ========== Prompt Building ========== */
+        function buildPrompt(theme, childName) {
+            const themeCharacters = {
+                '去医院': ['医', '院', '生', '病', '药', '护', '士', '号', '诊', '室', '口', '手', '脚', '头', '眼', '耳', '鼻', '心', '疼', '痛'],
+                '花园': ['花', '草', '树', '叶', '根', '蝶', '蜂', '鸟', '虫', '土', '水', '阳', '雨', '风', '春', '夏', '秋', '冬', '红', '黄'],
+                '学校': ['学', '校', '书', '笔', '本', '字', '课', '桌', '椅', '师', '友', '班', '队', '歌', '舞', '画', '体育', '音乐', '数学', '语文'],
+                '游乐园': ['乐', '园', '滑', '梯', '秋', '千', '跷', '跷', '板', '球', '玩', '具', '城', '堡', '木', '马', '转', '椅', '飞', '机'],
+                '家庭': ['家', '爸', '妈', '爷', '奶', '兄', '弟', '姐', '妹', '客', '厅', '室', '厨', '房', '卫', '生', '间', '床', '沙', '发'],
+                '餐厅': ['餐', '厅', '桌', '椅', '碗', '筷', '盘', '勺', '叉', '杯', '水', '果', '菜', '肉', '鱼', '蛋', '汤', '饭', '面', '包']
+            };
+
+            let characters = themeCharacters[theme] || themeCharacters['家庭'];
+            const selectedChars = characters.slice(0, Math.min(18, characters.length));
+
+            const prompt = `Children's literacy newspaper "${childName}'s Learning Adventure" in A4 study format for ages 5-9. Let's learn together!
+
+# Section One: ${childName}'s Theme Adventure
+
+**Theme to learn:** ${theme}
+* **Age appropriateness:** 5-9 years old children's education
+* **Content focus:** Basic Chinese characters through themed activities
+* **Style:** Colorful children's book illustration with warm tones
+
+# Section Two: Main Character Area (center spread)
+
+Create a **cute illustrated mascot character "${childName}"** featuring:
+* **Character design:** Adorable child avatar with friendly expression
+* **Setting:** ${theme} themed background with relevant elements
+* **Style:** Vector illustration, clean lines, high saturation
+
+**Character Scenes:**
+1. **Scene A:Mascot Introduction:** ${childName} with speech bubble saying hello
+2. **Scene B:Theme Activity:** ${childName} engaging in ${theme} related activities
+3. **Scene C:Character Showcase:** ${childName} with character tiles
+
+**Character Palette:**
+* **Primary:** 1 position bright warm color (profession/theme ${childName} matches)
+* **Secondary:** Related to ${theme} natural elements
+
+# Section Three: Character List for Recognition ${selectedChars.join(', ')}
+
+**Note:** All characters listed here are for recognition practice, the following sections will have the character list as a focus.
+
+# Section Four: Recognition Content List
+
+Please create a list of themed characters for recognition:
+1. **Food & Ingredients:** ${theme} related food items (5-8 items): example items
+2. **Daily Vocabulary:** ${theme} related objects (3-5 items): example items
+3. **Action Verbs:** ${theme} related activities (3-5 items): example items
+
+# Section Five: Character Stroke Order Notes
+
+For the character list above, provide stroke order labels
+* **Format:** Character name, stroke order in second class, suitable for children
+* **Style:** Large dotted outline characters, stroke order arrows only colored
+* **Note:** Labels should match the content area, placed below.
+
+# Technical Specs
+* **Style:** High Saturation, Warm Tone
+* **Quality:** 8k resolution, high detail, vector illustration style, clean lines`;
+
+            return prompt;
+        }
+
+        /* ========== API Calls ========== */
+        async function createTask(apiKey, prompt) {
+            const response = await fetch(`${API_BASE}/jobs/createTask`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'nano-banana-pro',
+                    input: {
+                        prompt: prompt,
+                        aspect_ratio: '3:4',
+                        resolution: '2K',
+                        output_format: 'png'
+                    }
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.code !== 200) {
+                throw new Error(data.msg || '创建任务失败');
+            }
+
+            return data.data.taskId;
+        }
+
+        async function queryTask(apiKey, taskId) {
+            const response = await fetch(`${API_BASE}/jobs/recordInfo?taskId=${taskId}`, {
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.code !== 200) {
+                throw new Error(data.msg || '查询任务失败');
+            }
+
+            return data.data;
+        }
+
+        async function pollTaskWithRetry(apiKey, taskId, retryCount = 0) {
+            return new Promise((resolve, reject) => {
+                const poll = async () => {
+                    if (isCancelled) {
+                        reject(new Error('已取消'));
+                        return;
+                    }
+
+                    try {
+                        const result = await queryTask(apiKey, taskId);
+
+                        // Check timeout
+                        const elapsed = Date.now() - pollStartTime;
+                        if (elapsed > MAX_POLL_TIME) {
+                            reject(new Error('生成超时（5分钟）'));
+                            return;
+                        }
+
+                        // Update progress based on elapsed time (20% -> 90%)
+                        const progress = 20 + Math.min(70, Math.floor((elapsed / MAX_POLL_TIME) * 70));
+                        updateProgress(progress);
+
+                        if (result.state === 'success') {
+                            const resultJson = JSON.parse(result.resultJson);
+                            resolve(resultJson);
+                        } else if (result.state === 'fail') {
+                            reject(new Error(result.failMsg || '生成失败'));
+                        } else {
+                            const stateText = result.state === 'waiting' ? '排队中' :
+                                            result.state === 'processing' ? '生成中' : result.state;
+                            loadingStatus.textContent = `状态: ${stateText}，等待中... (${Math.floor(elapsed/1000)}s)`;
+                            pollTimer = setTimeout(poll, POLL_INTERVAL);
+                        }
+                    } catch (err) {
+                        // Retry on network errors
+                        if (retryCount < MAX_RETRIES) {
+                            loadingStatus.textContent = `网络异常，重试中... (${retryCount + 1}/${MAX_RETRIES})`;
+                            pollTimer = setTimeout(() => {
+                                pollTaskWithRetry(apiKey, taskId, retryCount + 1).then(resolve).catch(reject);
+                            }, 2000);
+                        } else {
+                            reject(new Error('网络错误，请检查网络连接'));
+                        }
+                    }
+                };
+
+                poll();
+            });
+        }
+
+        /* ========== UI Updates ========== */
+        function setLoading(isLoading, theme, childName) {
+            generateBtn.disabled = isLoading;
+            loadingEl.classList.toggle('show', isLoading);
+            resultsEl.classList.remove('show');
+            errorEl.classList.remove('show');
+            retryBanner.classList.remove('show');
+
+            if (isLoading) {
+                document.getElementById('resultTheme').textContent = theme || '';
+                document.getElementById('resultName').textContent = childName || '';
+                progressBar.style.width = '0%';
+            }
+        }
+
+        function showError(message) {
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+        }
+
+        function hideError() {
+            errorEl.classList.remove('show');
+        }
+
+        function showResult(result, prompt, theme, childName) {
+            resultsEl.classList.add('show');
+
+            if (result.resultUrls && result.resultUrls.length > 0) {
+                resultImage.src = result.resultUrls[0];
+                resultImage.style.display = 'block';
+                window.currentImageUrl = result.resultUrls[0];
+
+                // Save to history
+                saveToHistory({
+                    imageUrl: result.resultUrls[0],
+                    theme: theme,
+                    name: childName,
+                    time: new Date().toLocaleString('zh-CN')
+                });
+
+                // Auto download
+                autoDownload(result.resultUrls[0]);
+            } else {
+                resultImage.style.display = 'none';
+                window.currentImageUrl = null;
+            }
+
+            document.getElementById('resultTheme').textContent = theme;
+            document.getElementById('resultName').textContent = childName;
+            document.getElementById('resultTime').textContent = new Date().toLocaleString('zh-CN');
+
+            markdownPreview.innerHTML = formatMarkdown(prompt);
+            markdownPreview.classList.add('show');
+        }
+
+        /* ========== Preview & Download ========== */
+        function openPreview() {
+            if (window.currentImageUrl) {
+                document.getElementById('previewImage').src = window.currentImageUrl;
+                document.getElementById('previewModal').classList.add('show');
+            }
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.remove('show');
+        }
+
+        async function autoDownload(imageUrl) {
+            try {
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `识字小报_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                console.log('自动下载失败:', err);
+            }
+        }
+
+        async function downloadImage() {
+            if (!window.currentImageUrl) {
+                showError('没有可下载的图片');
+                return;
+            }
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            const originalText = downloadBtn.innerHTML;
+            downloadBtn.innerHTML = '下载中...';
+            downloadBtn.disabled = true;
+
+            try {
+                const response = await fetch(window.currentImageUrl);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `识字小报_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            } catch (err) {
+                window.open(window.currentImageUrl, '_blank');
+            } finally {
+                downloadBtn.innerHTML = originalText;
+                downloadBtn.disabled = false;
+            }
+        }
+
+        function resetForm() {
+            resultsEl.classList.remove('show');
+            window.currentImageUrl = null;
+            retryBanner.classList.remove('show');
+        }
+
+        document.getElementById('previewModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePreview();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePreview();
+            }
+        });
+
+        function formatMarkdown(text) {
+            return text
+                .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/^- (.+)$/gm, '<li>$1</li>')
+                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+                .replace(/\n\n/g, '<br><br>')
+                .replace(/\n/g, '<br>');
+        }
+
+        /* ========== Init ========== */
+        init();
+    </script>
+</body>
+</html>
